@@ -2,6 +2,6 @@
 
 `vsh` is a small Unix shell written in C for learning how processes execute commands.
 
-The current milestone reads one command, splits it into an argument vector, starts it with `fork`, and replaces the child process with `execvp`. The parent waits for the child and returns its exit status.
+The current milestone runs commands in a repeated prompt loop. Each line is split into an argument vector, started with `fork`, and replaced in the child with `execvp`. The parent waits for the child, and the loop ends at end-of-file.
 
-The next milestones are a repeated prompt, built-in commands, and shell features such as quoting, pipes, and redirections. See `LEARNING.md` for the step-by-step notes.
+The next milestones are built-in commands and shell features such as quoting, pipes, and redirections. See `LEARNING.md` for the step-by-step notes.

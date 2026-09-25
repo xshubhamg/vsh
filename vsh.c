@@ -9,56 +9,63 @@
 int main(void) {
   char buf[1024];
 
-  printf(" ");
+  for (;;) {
+    printf(" ");
+    fflush(stdout);
 
-  if (fgets(buf, sizeof(buf), stdin) == NULL)
-    return 0;
+    if (fgets(buf, sizeof(buf), stdin) == NULL)
+      return 0;
 
-  char *args[20];
-  int nargs = 0;
-  char *saveptr = NULL;
-  char *token = strtok_r(buf, " \t\r\n", &saveptr);
+    if (strchr(buf, '\n') == NULL) {
+      int c;
 
-  while (token != NULL) {
-    if (nargs == 19) {
-      fprintf(stderr, "Too many arguments\n");
-      return 1;
+      fprintf(stderr, "Input line too long\n");
+      while ((c = getchar()) != '\n' && c != EOF)
+        ;
+      continue;
     }
 
-    args[nargs++] = token;
-    token = strtok_r(NULL, " \t\r\n", &saveptr);
-  }
+    char *args[20];
+    int nargs = 0;
+    char *saveptr = NULL;
+    char *token = strtok_r(buf, " \t\r\n", &saveptr);
 
-  args[nargs] = NULL;
+    while (token != NULL) {
+      if (nargs == 19) {
+        fprintf(stderr, "Too many arguments\n");
+        break;
+      }
 
-  if (nargs == 0)
-    return 0;
-
-  pid_t pid = fork();
-
-  if (pid == -1) {
-    perror("fork");
-    return 1;
-  }
-
-  if (pid > 0) {
-    int status;
-
-    if (waitpid(pid, &status, 0) == -1) {
-      perror("waitpid");
-      return 1;
+      args[nargs++] = token;
+      token = strtok_r(NULL, " \t\r\n", &saveptr);
     }
 
-    if (WIFEXITED(status))
-      return WEXITSTATUS(status);
+    if (nargs == 19 && token != NULL) {
+      while ((token = strtok_r(NULL, " \t\r\n", &saveptr)) != NULL)
+        ;
+      continue;
+    }
 
-    if (WIFSIGNALED(status))
-      return 128 + WTERMSIG(status);
+    args[nargs] = NULL;
 
-    return 1;
+    if (nargs == 0)
+      continue;
+
+    pid_t pid = fork();
+
+    if (pid == -1) {
+      perror("fork");
+      continue;
+    }
+
+    if (pid > 0) {
+      if (waitpid(pid, NULL, 0) == -1)
+        perror("waitpid");
+      continue;
+    }
+
+    execvp(args[0], args);
+    perror("execvp");
+    return 127;
   }
-
-  execvp(args[0], args);
-  perror("execvp");
-  return 127;
 }
