@@ -1,5 +1,7 @@
-# vsh - A minimal unix shell in C
+# vsh - A minimal Unix shell in C
 
-This first version is kind like a joke as I m using the `system` function to run the prompt which is
-under the hood calls the system's configured shell whatever it is set in my case it was `zsh` and
-execute the program inside its own sub-process.
+`vsh` is a small Unix shell written in C for learning how processes execute commands.
+
+The current milestone reads one command, splits it into an argument vector, starts it with `fork`, and replaces the child process with `execvp`. The parent waits for the child and returns its exit status.
+
+The next milestones are a repeated prompt, built-in commands, and shell features such as quoting, pipes, and redirections. See `LEARNING.md` for the step-by-step notes.
