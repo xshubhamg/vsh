@@ -1,5 +1,44 @@
 # Learning log
 
+## Step 1: Run one command with `system()`
+
+### What changed
+
+The first version created the project foundation: it printed a prompt, read one line into a fixed-size buffer, and passed that line to `system()`.
+
+The execution path was:
+
+```text
+user input -> fgets -> system() -> child shell -> command
+```
+
+This was a useful prototype because it showed how a C program can read input and ask the operating system to execute a command. It also established the small input buffer and prompt that the later versions reuse.
+
+### What `system()` does
+
+`system()` hides several operating-system operations behind one function. On a typical Unix system it starts a command shell, passes the string to that shell, waits for the command, and returns a status value.
+
+The shell used by `system()` is implementation-dependent; it is commonly `/bin/sh`, not necessarily the user's configured interactive shell. The exact shell should not be assumed by a program that uses this shortcut.
+
+Because `system()` runs the input through a shell, shell features such as pipes, redirections, and command substitution may already work. However, the program does not control how the shell interprets the string.
+
+### Limitations of this milestone
+
+- The program handled only one command and then exited.
+- It did not check whether `fgets` reached EOF.
+- It ignored the status returned by `system()`.
+- It did not tokenize the command or pass an argument vector directly to a program.
+- The prompt had no explicit output flush, so it could appear late when standard output was buffered.
+- The implementation depended on a shell interpreter, making the process model harder to see.
+
+### Why this was replaced
+
+`system()` is convenient, but it hides the fork-and-exec model that a shell needs to understand. Step 2 replaces that abstraction with `fork()` in the parent process, `execvp()` in the child, and `waitpid()` in the parent. This makes the relationship between the shell, its child process, the program, and the argument vector visible.
+
+### Verification
+
+This milestone had no automated test suite. It was verified manually by compiling the initial C program and entering a command at the prompt. The next step introduced repeatable behavior checks for argument passing, missing commands, and exit statuses.
+
 ## Step 2: Tokenize commands and execute programs directly
 
 ### What changed
