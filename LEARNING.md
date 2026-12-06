@@ -96,3 +96,63 @@ The build was checked with `-Wall -Wextra -Wpedantic`. The shell was tested with
 ### Current boundary
 
 The shell still treats whitespace-separated words literally. It does not understand quotes, escapes, shell operators, built-ins, or shell state. Those features should be added only after the loop and process lifecycle are comfortable.
+
+## Step 4: Make the foundation reproducible and testable
+
+### What changed
+
+The project now has a `Makefile` with a strict C11 default build, separate debug and release binaries, and a shell-based regression suite. The suite covers successful commands, argument limits, literal quotes, missing programs, invalid executable paths, signal-terminated children, blank input, overlong input, and end-of-file. The README records the syntax and limitations currently implemented.
+
+### What this teaches
+
+- A build target makes compiler flags and validation repeatable instead of relying on a command typed by hand.
+- Debug and release builds can use the same source while exposing different optimization and diagnostic choices.
+- Tests should verify both the output of a successful command and recovery after errors.
+- A shell suite can test the behavior of a process-oriented program without first introducing a test framework.
+- A test should reflect the current contract; it should not imply support for a later milestone.
+
+### Verification
+
+`make test` builds the strict binary and runs the shell suite. The strict, debug, and release targets all compile cleanly with `-std=c11 -Wall -Wextra -Wpedantic -Werror`.
+
+## Step 5: Add a real lexer, parser and process pipeline
+
+### What changed
+
+The fixed `strtok_r` split was replaced by a lexer that emits word and operator
+tokens. It handles single quotes, double quotes, backslash escapes, empty quoted
+words, comments, and the operators `|`, `;`, `&&`, `||`, `<`, `>`, `>>`.
+
+The parser builds a list of pipelines, each containing one or more simple
+commands. Commands are executed by:
+
+- running stateful built-ins (`cd`, `exit`) in the parent with saved and restored
+  file descriptors;
+- forking one child per pipeline stage and connecting stages with `pipe` and
+  `dup2`;
+- applying input/output redirections in the child before `execvp`;
+- returning the last stage's exit status.
+
+`SIGINT` and `SIGQUIT` are ignored by the shell and restored in children so
+Ctrl-C interrupts the foreground command without killing the shell.
+
+### What this teaches
+
+- Lexing and parsing are separate concerns from execution; keeping them separate
+  makes quoting and operator rules testable.
+- A pipeline is not a chain of `system()` calls: every stage is a real process
+  with connected file descriptors.
+- Redirections are just `dup2` calls on descriptors inherited across `fork`.
+- Built-ins that change shell state cannot run in a child.
+- Exit status is data that drives `&&`, `||` and the shell's own exit code.
+
+### Verification
+
+`make test` now covers quotes, empty arguments, escapes, comments, built-ins,
+`&&`/`||`, pipelines, all three redirections, syntax errors, redirection errors,
+long input lines, and shell recovery after failures.
+
+### Current boundary
+
+Background jobs, variable expansion, command substitution, globbing, job control,
+and multiple redirections of the same kind are intentionally out of scope.
